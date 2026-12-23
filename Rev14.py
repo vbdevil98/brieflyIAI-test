@@ -5,7 +5,6 @@
 
 import os
 import sys
-import gzip
 import json
 import hashlib
 import time
@@ -3000,7 +2999,7 @@ def robots_txt():
 
 # --- Traffic meter ----------------------------------------------------------------------------
 BANDWIDTH_LIMIT_GB = float(os.environ.get('BANDWIDTH_LIMIT_GB') or 5)  # Render's free (Hobby) plan; 0 turns this off
-_TEXT_SHRINK = 0.21  # for the rare browser that cannot unpack text: Render compresses it on the way out
+_TEXT_SHRINK = 0.21  # Render compresses text on its way out and counts the smaller size (measured 23 December 2026)
 
 
 class _Traffic:
@@ -3070,50 +3069,16 @@ class _Traffic:
 TRAFFIC = _Traffic()
 
 
-_TEXT_KINDS = ('text/', 'application/json', 'application/javascript', 'application/xml', 'application/rss+xml',
-               'application/manifest+json', 'application/ld+json', 'image/svg+xml')
-_COMPRESSED = BoundedCache(max_entries=300)  # fingerprint -> compressed bytes, so each page is packed once
-
-
 @app.after_request
 def count_traffic(response):
     try:
         size = (response.content_length or response.calculate_content_length()) if response.status_code != 304 else 0
         kind = response.mimetype or ''
-        if kind.startswith(_TEXT_KINDS) and 'Content-Encoding' not in response.headers:
+        if kind.startswith('text/') or kind.endswith(('json', 'xml', 'javascript', 'svg+xml')):
             size = (size or 0) * _TEXT_SHRINK
         TRAFFIC.add(int(size or 0) + 450, kind == 'text/html' and response.status_code == 200, is_crawler())
     except Exception:
         pass  # counting must never break a page
-    return response
-
-
-@app.after_request
-def compress_text(response):
-    """
-    Text shrinks to about a fifth, and a free Render site is switched off for the rest of the month
-    after 5 GB. (Runs before count_traffic: the last one registered goes first.)
-    """
-    if not (response.mimetype or '').startswith(_TEXT_KINDS):
-        return response
-    response.vary.add('Accept-Encoding')
-    if (response.status_code in (204, 206, 304) or request.method == 'HEAD' or 'Content-Encoding' in response.headers
-            or 'gzip' not in request.headers.get('Accept-Encoding', '').lower()):
-        return response
-    response.direct_passthrough = False
-    body = response.get_data()
-    if len(body) < 1000:
-        return response
-    fingerprint = response.get_etag()[0]
-    small = _COMPRESSED.get(fingerprint) if fingerprint else None
-    if small is None:
-        small = gzip.compress(body, compresslevel=6, mtime=0)
-        if fingerprint:
-            _COMPRESSED.set(fingerprint, small)
-    response.set_data(small)
-    response.headers['Content-Encoding'] = 'gzip'
-    if fingerprint:
-        response.set_etag(fingerprint, weak=True)
     return response
 
 

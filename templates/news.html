@@ -24,7 +24,7 @@
     {% if rings and brief_count >= 3 %}
     <div class="dawn-brief glass">
       <div class="dawn-brief-head">
-        <div><h2>Today’s brief</h2><p>{{ brief_count }} stories, about {{ brief_minutes }} minute{{ 's' if brief_minutes != 1 }}</p></div>
+        <div><h2>Today’s brief</h2><p>{{ brief_count }} stor{{ 'y' if brief_count == 1 else 'ies' }}, about {{ brief_minutes }} minute{{ 's' if brief_minutes != 1 }}</p></div>
         <a class="btn btn-solid" href="{{ url_for('brief') }}">{{ icon('play-fill', True) }}Play</a>
       </div>
       <ul class="rings">

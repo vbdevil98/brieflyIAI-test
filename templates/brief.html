@@ -1,6 +1,6 @@
 {% extends "base.html" %}
-{% block title %}Today’s Brief: India’s News in {{ stories|length or 10 }} Stories | BrieflyAI{% endblock %}
-{% block meta_description %}The day’s biggest stories from India and the world, one screen each, in about {{ minutes }} minutes. Read it or listen to it, then you’re done.{% endblock %}
+{% block title %}Today’s Brief: India’s News in {{ (stories|length ~ ' Stories') if stories|length > 1 else 'Short' }} | BrieflyAI{% endblock %}
+{% block meta_description %}The day’s biggest stories from India and the world, one screen each, in about {{ minutes }} minute{{ 's' if minutes != 1 }}. Read it or listen to it, then you’re done.{% endblock %}
 {% block canonical_url %}{{ url_for('brief', _external=True) }}{% endblock %}
 {% block robots_meta %}{% if not stories %}<meta name="robots" content="noindex, follow">{% endif %}{% endblock %}
 {% block head_extra %}
